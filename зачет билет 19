@@ -1,0 +1,511 @@
+билет 19
+теоретические вопросы
+1. какие преимущества дает async/await по сравнению с цепочками .then().catch()?
+async/await позволяет работать с асинхронным кодом в более понятном и удобном стиле, похожем на обычный последовательный код.
+основные преимущества:
+читаемость: код легче воспринимать, чем длинные цепочки .then().
+обработка ошибок: можно использовать привычный try...catch.
+последовательность: проще выполнять несколько асинхронных операций друг за другом.
+удобство отладки: легче устанавливать точки останова и отслеживать выполнение программы.
+меньше вложенности: код получается более компактным.
+пример с .then():
+javascript
+
+fetch('/api/users')
+  .then(response => response.json())
+  .then(data => console.log(data))
+  .catch(error => console.error(error));
+
+пример с async/await:
+
+javascript
+
+async function getUsers() {
+  try {
+    const response = await fetch('/api/users');
+    const data = await response.json();
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+вывод: async/await делает асинхронный код более понятным, структурированным и удобным для обработки ошибок.
+
+2. как проверить, что сервер вернул именно json, перед вызовом response.json()? для этого нужно проверить заголовок content-type, который сообщает формат ответа сервера.
+
+пример:
+
+javascript
+
+const response = await fetch('/api/users');
+
+const contentType = response.headers.get('content-type');
+
+if (contentType && contentType.includes('application/json')) {
+  const data = await response.json();
+  console.log(data);
+} else {
+  console.log('сервер вернул не json');
+}
+
+также желательно проверить статус ответа:
+
+javascript
+
+if (!response.ok) {
+  throw new Error('ошибка сервера: ' + response.status);
+}
+
+вывод: перед вызовом response.json() нужно проверить заголовок content-type и убедиться, что ответ действительно содержит json
+
+3. что такое mode: 'no-cors' в fetch и почему он не решает проблему чтения данных из api?
+mode: 'no-cors' это режим запроса fetch, который ограничивает взаимодействие с ресурсами другого источника
+пример:
+
+javascript
+
+fetch('https://example.com/api', {
+  mode: 'no-cors'
+});
+
+особенности режима:
+
+браузер отправляет запрос с ограничениями.
+ответ получает тип opaque (непрозрачный)
+javascript не может прочитать тело ответа
+нельзя получить обычные заголовки и статус ответа
+
+почему это не решает проблему?
+
+если сервер не разрешает кросс-доменные запросы через cors, использование no-cors не предоставляет доступ к данным. ответ становится непрозрачным, поэтому прочитать json через response.json() не получится.
+для получения данных из стороннего api сервер должен правильно настроить cors. режим no-cors не является способом обхода cors-ограничений.
+
+4. как организовать пагинацию формата «показать еще»?
+пагинация «показать еще» позволяет постепенно загружать новые элементы и добавлять их в конец уже существующего списка.
+алгоритм работы:
+1. создаем переменную page, которая хранит текущую страницу
+2. загружаем определенное количество элементов
+3. отображаем полученные элементы
+4. пользователь нажимает кнопку «показать еще»
+5. увеличиваем номер страницы.
+6. загружаем следующую порцию данных
+7. добавляем новые элементы к старым, не удаляя их
+
+пример:
+
+javascript
+
+let page = 1;
+const limit = 6;
+
+async function loadMore() {
+  const response = await fetch(
+    `/api/products?limit=${limit}&page=${page}`
+  );
+
+  const data = await response.json();
+
+  data.products.forEach(product => {
+    const item = document.createElement('div');
+    item.textContent = product.title;
+
+    document.querySelector('#products').append(item);
+  });
+
+  page++;
+}
+
+кнопка:
+HTMLВключить перенос строкКопировать код
+
+<div id="products"></div>
+<button onclick="loadMore()">показать еще</button>
+
+вывод: для реализации такой пагинации используются номер страницы, количество элементов и добавление новых данных через append()
+
+5. в чем риски хранения jwt-токена в localstorage?
+
+localStorage это хранилище браузера, в котором данные сохраняются даже после закрытия вкладки или браузера.
+
+основные риски:
+xss-атаки: вредоносный javascript может получить доступ к токену
+кража токена: злоумышленник может использовать украденный токен для входа в аккаунт
+длительное хранение: токен остается в браузере до удаления или очистки хранилища
+отсутствие автоматической защиты: localStorage не поддерживает флаг HttpOnly
+
+для повышения безопасности рекомендуется:
+
+использовать короткий срок действия токена;
+применять обновление токенов;
+защищаться от xss-атак;
+по возможности хранить токены в cookie с флагами HttpOnly, Secure и SameSite.
+
+вывод: главный недостаток localStorage заключается в том, что javascript может прочитать сохраненный jwt-токен. поэтому при xss-атаке токен может быть украден.
+
+практические задания
+
+1. каталог картин с кэшированием страниц
+задача: получить картины из api художественного института чикаго, отображать по 6 картин на странице, добавить кнопку «показать еще» и кэшировать загруженные страницы.
+
+используем:
+
+api.js запросы к серверу и кэширование
+app.js отображение картин и управление страницами
+index.html структура страницы
+
+api института поддерживает параметры page и limit. нумерация страниц начинается с 1. также можно запрашивать только необходимые поля
+Art Institute of Chicago API
+файл api.js
+
+здесь находятся все функции для работы с сервером.
+
+javascript
+
+const API_URL = 'https://api.artic.edu/api/v1/artworks';
+const LIMIT = 6;
+
+// кэш загруженных страниц
+const cache = new Map();
+
+// проверка ответа сервера
+async function checkResponse(response) {
+    if (!response.ok) {
+        throw new Error(`ошибка сервера: ${response.status}`);
+    }
+
+    const contentType = response.headers.get('content-type');
+
+    if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('сервер вернул не json');
+    }
+
+    return response.json();
+}
+
+// получение картин
+export async function getArtworks(page) {
+    // проверяем кэш
+    if (cache.has(page)) {
+        console.log('данные получены из кэша');
+        return cache.get(page);
+    }
+
+    const url = `${API_URL}?limit=${LIMIT}&page=${page}&fields=id,title,artist_title,date_display,image_id`;
+
+    const response = await fetch(url);
+    const result = await checkResponse(response);
+
+    // сохраняем страницу в кэш
+    cache.set(page, result);
+
+    return result;
+}
+
+
+файл app.js
+этот файл отвечает за загрузку и отображение картин
+
+javascript
+
+
+import { getArtworks } from './api.js';
+
+let currentPage = 1;
+let totalPages = 1;
+let isLoading = false;
+
+const gallery = document.querySelector('#gallery');
+const loadMoreButton = document.querySelector('#loadMore');
+const status = document.querySelector('#status');
+
+// функция отображения картин
+function renderArtworks(artworks, imageUrl) {
+    artworks.forEach(artwork => {
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        const title = document.createElement('h3');
+        title.textContent = artwork.title || 'название неизвестно';
+
+        const artist = document.createElement('p');
+        artist.textContent =
+            artwork.artist_title || 'автор неизвестен';
+
+        const date = document.createElement('p');
+        date.textContent = artwork.date_display || '';
+
+        card.append(title, artist, date);
+
+        if (artwork.image_id) {
+            const img = document.createElement('img');
+
+            img.src = `${imageUrl}/${artwork.image_id}/full/400,/0/default.jpg`;
+            img.alt = artwork.title || 'картина';
+            img.loading = 'lazy';
+
+            card.prepend(img);
+        }
+
+        gallery.append(card);
+    });
+}
+
+// загрузка следующей страницы
+async function loadArtworks() {
+    if (isLoading || currentPage > totalPages) {
+        return;
+    }
+
+    isLoading = true;
+    loadMoreButton.disabled = true;
+    status.textContent = 'загрузка...';
+
+    try {
+        const result = await getArtworks(currentPage);
+
+        renderArtworks(result.data, result.config.iiif_url);
+
+        totalPages = result.pagination.total_pages;
+
+        currentPage++;
+
+        status.textContent = '';
+
+        // если страницы закончились, скрываем кнопку
+        if (currentPage > totalPages) {
+            loadMoreButton.hidden = true;
+        }
+
+    } catch (error) {
+        console.error(error);
+        status.textContent = 'ошибка загрузки картин';
+    } finally {
+        isLoading = false;
+
+        if (currentPage <= totalPages) {
+            loadMoreButton.disabled = false;
+        }
+    }
+}
+
+// обработчик кнопки
+loadMoreButton.addEventListener('click', loadArtworks);
+
+// первоначальная загрузка
+loadArtworks();
+
+
+файл index.html
+
+HTMLВключить перенос строкКопировать код
+
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>каталог картин</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+        }
+
+        #gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            padding: 15px;
+            border: 1px solid #ccc;
+            border-radius: 10px;
+        }
+
+        .card img {
+            width: 100%;
+            height: 200px;
+            object-fit: contain;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 25px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>каталог картин</h1>
+
+    <div id="gallery"></div>
+
+    <p id="status"></p>
+
+    <button id="loadMore">показать еще</button>
+
+    <script type="module" src="./app.js"></script>
+
+</body>
+</html>
+
+
+как работает программа
+
+1. при открытии страницы загружаются первые 6 картин.
+2. данные отображаются в виде карточек.
+3. при нажатии «показать еще» загружается следующая страница.
+4. новые картины добавляются в конец списка.
+5. загруженные страницы сохраняются в Map.
+6. при повторном запросе той же страницы данные берутся из кэша, а не загружаются повторно.
+7. когда картины заканчиваются, кнопка скрывается.
+
+результат: каталог с постепенной загрузкой картин и кэшированием страниц
+
+2. удаление товара с подтверждением действия
+
+задача: реализовать удаление товара с помощью метода DELETE и предварительно спрашивать пользователя, действительно ли он хочет удалить товар
+
+адрес запроса:
+
+javascript
+
+https://dummyjson.com/products/{id}
+
+файл delete.html
+
+HTMLВключить перенос строкКопировать код
+
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>удаление товаров</title>
+</head>
+<body>
+
+    <h1>список товаров</h1>
+
+    <div id="products"></div>
+
+    <p id="message"></p>
+
+    <script type="module" src="./delete.js"></script>
+
+</body>
+</html>
+
+
+файл delete.js
+
+javascript
+
+
+const API_URL = 'https://dummyjson.com/products';
+
+const productsContainer = document.querySelector('#products');
+const message = document.querySelector('#message');
+
+// проверка ответа
+async function checkResponse(response) {
+    if (!response.ok) {
+        throw new Error(`ошибка: ${response.status}`);
+    }
+
+    const contentType = response.headers.get('content-type');
+
+    if (!contentType || !contentType.includes('application/json')) {
+        throw new Error('сервер вернул не json');
+    }
+
+    return response.json();
+}
+
+// получение товаров
+async function getProducts() {
+    try {
+        const response = await fetch(`${API_URL}?limit=10`);
+        const data = await checkResponse(response);
+
+        renderProducts(data.products);
+
+    } catch (error) {
+        message.textContent = error.message;
+    }
+}
+
+// отображение товаров
+function renderProducts(products) {
+    productsContainer.innerHTML = '';
+
+    products.forEach(product => {
+        const item = document.createElement('div');
+
+        const title = document.createElement('h3');
+        title.textContent = product.title;
+
+        const price = document.createElement('p');
+        price.textContent = `цена: ${product.price}`;
+
+        const button = document.createElement('button');
+        button.textContent = 'удалить';
+
+        button.addEventListener('click', () => {
+            deleteProduct(product.id, item);
+        });
+
+        item.append(title, price, button);
+        productsContainer.append(item);
+    });
+}
+
+// удаление товара
+async function deleteProduct(id, item) {
+
+    // подтверждение действия
+    const confirmed = confirm(
+        'вы действительно хотите удалить этот товар?'
+    );
+
+    // если пользователь отказался
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/${id}`, {
+            method: 'DELETE'
+        });
+
+        const data = await checkResponse(response);
+
+        if (data.isDeleted) {
+            item.remove();
+            message.textContent = 'товар успешно удален';
+        }
+
+    } catch (error) {
+        message.textContent = 'ошибка удаления: ' + error.message;
+    }
+}
+
+// запуск программы
+getProducts();
+
+
+как работает программа
+1. при открытии страницы выполняется запрос GET для получения товаров
+2. товары отображаются на странице
+3. рядом с каждым товаром находится кнопка «удалить»
+4. пользователь нажимает кнопку
+5. появляется окно подтверждения confirm()
+6. если пользователь нажимает «отмена», удаление не выполняется.
+7. если пользователь нажимает «ок», отправляется запрос DELETE
+8. если сервер подтвердил удаление, карточка товара исчезает со страницы
