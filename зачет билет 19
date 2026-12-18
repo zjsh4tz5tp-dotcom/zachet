@@ -165,10 +165,10 @@ javascript
 const API_URL = 'https://api.artic.edu/api/v1/artworks';
 const LIMIT = 6;
 
-// кэш загруженных страниц
+
 const cache = new Map();
 
-// проверка ответа сервера
+
 async function checkResponse(response) {
     if (!response.ok) {
         throw new Error(`ошибка сервера: ${response.status}`);
@@ -183,9 +183,9 @@ async function checkResponse(response) {
     return response.json();
 }
 
-// получение картин
+
 export async function getArtworks(page) {
-    // проверяем кэш
+    
     if (cache.has(page)) {
         console.log('данные получены из кэша');
         return cache.get(page);
@@ -196,7 +196,7 @@ export async function getArtworks(page) {
     const response = await fetch(url);
     const result = await checkResponse(response);
 
-    // сохраняем страницу в кэш
+    
     cache.set(page, result);
 
     return result;
@@ -219,7 +219,7 @@ const gallery = document.querySelector('#gallery');
 const loadMoreButton = document.querySelector('#loadMore');
 const status = document.querySelector('#status');
 
-// функция отображения картин
+
 function renderArtworks(artworks, imageUrl) {
     artworks.forEach(artwork => {
         const card = document.createElement('div');
@@ -251,7 +251,7 @@ function renderArtworks(artworks, imageUrl) {
     });
 }
 
-// загрузка следующей страницы
+
 async function loadArtworks() {
     if (isLoading || currentPage > totalPages) {
         return;
@@ -272,7 +272,7 @@ async function loadArtworks() {
 
         status.textContent = '';
 
-        // если страницы закончились, скрываем кнопку
+        
         if (currentPage > totalPages) {
             loadMoreButton.hidden = true;
         }
@@ -289,16 +289,14 @@ async function loadArtworks() {
     }
 }
 
-// обработчик кнопки
+
 loadMoreButton.addEventListener('click', loadArtworks);
 
-// первоначальная загрузка
+
 loadArtworks();
 
 
 файл index.html
-
-HTMLВключить перенос строкКопировать код
 
 
 <!DOCTYPE html>
@@ -379,8 +377,6 @@ https://dummyjson.com/products/{id}
 
 файл delete.html
 
-HTMLВключить перенос строкКопировать код
-
 
 <!DOCTYPE html>
 <html lang="ru">
@@ -413,7 +409,8 @@ const API_URL = 'https://dummyjson.com/products';
 const productsContainer = document.querySelector('#products');
 const message = document.querySelector('#message');
 
-// проверка ответа
+
+
 async function checkResponse(response) {
     if (!response.ok) {
         throw new Error(`ошибка: ${response.status}`);
@@ -428,7 +425,7 @@ async function checkResponse(response) {
     return response.json();
 }
 
-// получение товаров
+
 async function getProducts() {
     try {
         const response = await fetch(`${API_URL}?limit=10`);
@@ -441,7 +438,7 @@ async function getProducts() {
     }
 }
 
-// отображение товаров
+
 function renderProducts(products) {
     productsContainer.innerHTML = '';
 
@@ -466,10 +463,10 @@ function renderProducts(products) {
     });
 }
 
-// удаление товара
+
 async function deleteProduct(id, item) {
 
-    // подтверждение действия
+    
     const confirmed = confirm(
         'вы действительно хотите удалить этот товар?'
     );
@@ -496,7 +493,6 @@ async function deleteProduct(id, item) {
     }
 }
 
-// запуск программы
 getProducts();
 
 
